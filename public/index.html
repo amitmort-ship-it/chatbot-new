@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>עמית משכנתאות</title>
+
+  <!-- Google Fonts: Assistant -->
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{--accent:#f2c62b;--dark:#0f1720;--ring:#e5e7eb;--muted:#64748b}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:'Assistant',system-ui,Segoe UI,Arial,sans-serif;background:#eef2f7;color:#0f172a}
+
+    /* banner */
+    .brand{position:sticky;top:0;z-index:50;margin:12px;padding:14px;border-radius:16px;
+      background:linear-gradient(135deg,#151923,#0f1720);color:#f3f4f6;border:1px solid rgba(255,255,255,.14)}
+    .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .logo{width:48px;height:48px;object-fit:contain;background:#111;padding:6px;border-radius:12px}
+    .title{margin:0;font-weight:800}
+    .sub{margin:0;color:#a7b0bf;font-size:13px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{appearance:none;padding:10px 14px;border-radius:999px;font-weight:800;letter-spacing:.2px;border:1px solid transparent;cursor:pointer}
+    .btn-accent{background:var(--accent);color:#0b0b0c}
+    .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
+    @media (max-width:640px){.brand-row{flex-direction:column;align-items:stretch}}
+
+    /* chat panel */
+    .wrap{max-width:980px;margin:16px auto 32px;padding:0 12px}
+    .panel{background:#fff;border:3px solid #d1d5db;border-radius:18px;overflow:hidden;box-shadow:0 12px 32px rgba(2,6,23,.12)}
+    .ph{padding:10px 16px;background:#f8fafc;border-bottom:1px solid var(--ring);font-weight:700}
+    .msgs{height:60vh;overflow:auto;padding:16px;background:#fff}
+    .row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--ring);background:#fbfdff}
+    .row input{flex:1;padding:12px 14px;border:1px solid var(--ring);border-radius:12px;font-size:16px}
+    .row button{padding:12px 16px;border-radius:12px;border:0;background:var(--accent);color:#0b0b0c;font-weight:800;cursor:pointer}
+
+    .fx{display:flex;margin:8px 0}
+    .fx.r{justify-content:flex-end}
+    .b{max-width:80%;white-space:pre-wrap;line-height:1.55;border-radius:16px;padding:8px 12px;border:1px solid var(--ring);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+    .u{background:#0f172a;color:#fff;border-top-right-radius:6px}
+    .bot{background:#f1f5f9;color:#0f172a;border-top-left-radius:6px}
+
+    footer{font-size:12px;color:#64748b;text-align:center;margin:14px 0}
+  </style>
+</head>
+<body>
+  <!-- Banner -->
+  <header class="brand">
+    <div class="brand-row">
+      <div class="brand-left">
+        <img src="/logo.png" alt="עמית משכנתאות" class="logo" onerror="this.style.display='none'">
+        <div>
+          <h1 class="title">עמית משכנתאות</h1>
+          <p class="sub">ייעוץ משכנתאות • מענה מהיר בעברית</p>
+        </div>
+      </div>
+      <div class="actions">
+        <a id="calBtn" class="btn btn-accent" href="https://calendly.com/amit-mort/30min" target="_blank" rel="noopener">תאם שיחה</a>
+        <button id="clearBtn" class="btn btn-ghost" type="button">ניקוי</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chat -->
+  <main class="wrap">
+    <section class="panel">
+      <div class="ph">צ׳אט</div>
+      <div id="messages" class="msgs">
+        <div class="fx"><div class="b bot">טוען את הצ׳אט…</div></div>
+      </div>
+      <form id="chatForm" class="row" autocomplete="off">
+        <input id="input" type="text" placeholder="כתבו כאן שאלה על משכנתא, מיחזור או איחוד הלוואות…" />
+        <button type="submit">שליחה</button>
+      </form>
+    </section>
+    <footer>המידע הינו כללי ואינו מהווה ייעוץ פיננסי/משפטי. לשיחה אישית: לחצו על תאם שיחה.</footer>
+  </main>
+
+  <script>
+    console.log("inline script loaded");
+
+    const elMsgs  = document.getElementById('messages');
+    const elForm  = document.getElementById('chatForm');
+    const elInput = document.getElementById('input');
+    const elClear = document.getElementById('clearBtn');
+    const elCal   = document.getElementById('calBtn');
+
+    // Calendly link
+    elCal.href = "https://calendly.com/amit-mort/30min";
+
+    // History
+    const loadH = () => JSON.parse(localStorage.getItem('amit_chat_history') || '[]');
+    const saveH = (h) => localStorage.setItem('amit_chat_history', JSON.stringify(h));
+    let history = loadH();
+
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const add = (role, text) => {
+      const row = document.createElement('div'); row.className = 'fx ' + (role === 'user' ? 'r' : '');
+      const b = document.createElement('div');  b.className = 'b ' + (role === 'user' ? 'u' : 'bot');
+      b.innerHTML = esc(text); row.appendChild(b); elMsgs.appendChild(row);
+      elMsgs.scrollTo({ top: elMsgs.scrollHeight, behavior: 'smooth' });
+      return b;
+    };
+
+    // Render history
+    elMsgs.innerHTML = '';
+    for (const m of history) add(m.role, m.content);
+
+    // Health + greeting
+    fetch('/healthz').then(r => r.ok && console.log('health ok')).catch(()=>{});
+    add('assistant', 'היי, אני עמית! במה תרצה להתמקד – קנייה, מיחזור או איחוד הלוואות?');
+
+    // Send to server (leadOk=false by default)
+    async function send(text, leadOk=false) {
+      const r = await fetch('/chat', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ message: text, leadOk, history: history.filter(m => m.role !== 'assistant') })
+      });
+      if (!r.ok) throw new Error('network');
+      return r.json(); // { reply }
+    }
+
+    elForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const text = (elInput.value||'').trim(); if (!text) return;
+      add('user', text); history.push({role:'user', content:text}); saveH(history);
+      elInput.value = '';
+      const thinking = add('assistant', 'שנייה, מעבד בקשה…');
+      try {
+        const data = await send(text, false); // no estimate before lead
+        thinking.textContent = data.reply || '—';
+        history.push({role:'assistant', content: thinking.textContent}); saveH(history);
+      } catch {
+        thinking.textContent = 'שגיאה בעיבוד הבקשה';
+      }
+    });
+
+    elClear.addEventListener('click', ()=>{
+      history = []; saveH(history); elMsgs.innerHTML = '';
+      add('assistant', 'היסטוריה נוקתה. איך אפשר לעזור?');
+    });
+  </script>
+</body>
+</html>
